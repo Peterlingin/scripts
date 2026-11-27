@@ -14,3 +14,4 @@ A bunch of scripts in different languages to make some useful things. Look at th
 | 🛡️&nbsp;**fim** | A lightweight, zero-dependency Bash script that detects unauthorised changes to critical system files. |
 | 📂&nbsp;**Serve-Files** | A lightweight HTTP file server for Windows, written in PowerShell. |
 | 🍪&nbsp;**tracker_analyzer** | A local, scriptable, privacy-preserving website tracker scanner. |
+| 🪵&nbsp;**SIEM&nbsp;Log&nbsp;Calculator** | A single-file, vendor-neutral web page that estimates the **uncompressed daily log ingestion** of a SIEM from your devices. |
