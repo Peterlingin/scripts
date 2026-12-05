@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIEM Log Calculator</title>
+<style>
+:root{--ink:#1a1a1a;--mute:#8a8a85;--line:#e4e2dc;--soft:#f4f3ef;--red:#e5484d;--blue:#2f6fdd;--amber:#d9a21b;--grey:#9a9a94}
+*{box-sizing:border-box}
+body{margin:0;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);background:#fff}
+.lbl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:20px 24px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:15px;font-weight:700}
+header .sub{color:var(--mute);margin-top:4px}
+.chip{display:inline-block;border:1px solid var(--line);color:var(--mute);padding:3px 8px;font-size:11px;border-radius:2px;margin-left:6px}
+.hero{display:flex;gap:40px;align-items:center;padding:32px 24px;flex-wrap:wrap}
+.big{font-size:64px;font-weight:700;line-height:1;letter-spacing:-.02em;margin-left:-.05em}
+.hero .lbl{margin-top:14px}
+.bars{flex:1;min-width:280px;display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:90px 1fr 90px;align-items:center;gap:12px;color:#555}
+.track{height:4px;background:#e9e8e4;position:relative}
+.fill{position:absolute;left:0;top:0;bottom:0;transition:width .25s}
+.bar .v{text-align:right}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats div{padding:16px 24px;border-right:1px solid var(--line)}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font-size:22px;margin-bottom:8px}
+.stats .st{display:block;margin-top:4px;font-size:11px;color:var(--mute)}
+.proj{display:flex;flex-wrap:wrap;gap:24px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line)}
+.proj span b{margin-left:6px}
+.bad{color:var(--red)}.warn{color:var(--amber)}
+.band{background:var(--soft);padding:14px 24px;border-bottom:1px solid var(--line);margin-top:24px;border-top:1px solid var(--line)}
+.ctrl{display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line)}
+.ctrl label{display:flex;align-items:center;gap:8px}
+button,select{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:5px 10px;border-radius:2px;cursor:pointer}
+button:hover,select:hover{border-color:#aaa}
+button.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+input[type=number]{font:inherit;width:84px;padding:3px 6px;border:1px solid transparent;border-bottom-color:var(--line);background:transparent;color:var(--ink);text-align:right;border-radius:0}
+input[type=text]{font:inherit;width:100%;min-width:230px;padding:3px 6px;border:1px solid transparent;border-bottom-color:var(--line);background:transparent;color:var(--ink);border-radius:0}
+input:focus{outline:0;border-color:var(--ink)!important;background:#fff!important}
+input::placeholder{color:#c4c3be}
+.hint{text-transform:none;letter-spacing:0;font-size:11px;color:var(--mute);margin-left:2px}
+.sp{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:1180px}
+th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:400;text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{padding-left:24px;color:var(--mute);width:40px}
+th:last-child,td:last-child{padding-right:24px}
+.r{text-align:right}
+td.n{font-weight:700}
+.Servers{background:#fde8e8;color:#c0392b;border-color:#f3bcbc}
+.Network{background:#e6eefc;color:#2f5fb8;border-color:#bcd0f3}
+.Endpoints{background:#fdf3d9;color:#8a6a0a;border-color:#ecd596}
+.Other{background:#eee;color:#666;border-color:#d4d4d0}
+.gsel{font-size:11px;padding:2px 4px;border:1px solid;border-radius:2px}
+tfoot td{font-weight:700;border-bottom:0}
+.note{padding:18px 24px;color:var(--mute);line-height:1.6}
+footer{padding:14px 24px 20px;color:var(--mute);border-top:1px solid var(--line);text-align:left}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+#src th:first-child,#src td:first-child{text-align:right;padding-left:24px;padding-right:6px}
+#src th:nth-child(2),#src tfoot td:nth-child(2){padding-left:15px}
+#src th:nth-child(n+4):nth-child(-n+8),#src tfoot td:nth-child(n+4):nth-child(-n+8){padding-right:15px}
+@media(max-width:640px){.big{font-size:48px}.stats b{font-size:17px}.bar{grid-template-columns:70px 1fr 70px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>SIEM LOG CALCULATOR</h1><div class="sub">Uncompressed ingestion estimator</div></div>
+  <div><span class="chip">all values editable</span><span class="chip" id="chipV">verbosity 1x</span></div>
+</header>
+
+<section class="hero">
+  <div><div class="big" id="hero">0</div><div class="lbl">GB / day · incl. growth</div></div>
+  <div class="bars" id="bars"></div>
+</section>
+
+<section class="stats">
+  <div><b id="sBill">0</b><span class="lbl">Billable GB / day</span></div>
+  <div><b id="sAvg">0</b><span class="lbl">Avg EPS</span></div>
+  <div><b id="sPeak">0</b><span class="lbl">Peak EPS</span></div>
+  <div><b id="sUtil">-</b><span class="lbl">Licence utilisation</span><span class="st" id="sSt"></span></div>
+</section>
+<section class="proj lbl" id="proj" style="display:none"></section>
+
+<div class="band lbl">Projection — at selected growth</div>
+<div class="wrap"><table style="min-width:560px">
+  <thead><tr><th style="width:auto">Period</th><th class="r">Total GB</th><th class="r">Total TB</th><th class="r">Billable GB</th><th class="r">Billable TB</th></tr></thead>
+  <tbody id="pj"></tbody>
+</table></div>
+
+<div class="band lbl" id="band">Sources</div>
+<div class="ctrl">
+  <span class="lbl">Verbosity</span><span id="verb"></span>
+  <label class="lbl" title="Burst rate = average EPS × this factor. Shown as the Peak EPS figure, for sizing collectors and forwarders. Does not change GB/day.">Peak EPS × <input type="number" id="peak" min="1" step="0.1" value="2"><span class="hint">sets the Peak EPS figure only</span></label>
+  <label class="lbl" title="Busy-day check = billable GB/day × this factor, compared with your licence. Used only by the licence status line.">Peak day × <input type="number" id="peakday" min="1" step="0.1" value="1.3"><span class="hint">used in the licence check only</span></label>
+</div>
+<div class="ctrl">
+  <label class="lbl">Growth % (default) <input type="number" id="grow" min="-90" step="1" value="20"></label>
+  <label class="lbl">Mode <select id="mode"><option value="o">One-off margin</option><option value="c">Compound / year</option></select></label>
+  <label class="lbl" id="yrsL">Years <input type="number" id="years" min="0" step="1" value="3"></label>
+  <label class="lbl">Licence GB/day <input type="number" id="lic" min="0" step="any" placeholder="optional"></label>
+  <span class="sp"><span class="lbl" id="msg"></span>
+    <button id="load">Load scenario</button><button id="save">Save scenario</button><button id="csv">Export CSV</button><button id="reset">Reset</button>
+    <input type="file" id="file" accept=".json,application/json" hidden></span>
+</div>
+
+<div class="wrap"><table id="src">
+  <thead><tr><th>#</th><th>Source</th><th>Group</th><th class="r">Devices</th><th class="r">EPS / device</th><th class="r">Avg event (B)</th><th class="r">Free cap (GB/d)</th><th class="r">Growth %</th><th class="r">GB / day</th><th class="r">Share</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+  <tfoot><tr><td></td><td>Total (base)</td><td></td><td class="r" id="tDev"></td><td class="r" id="tEps"></td><td></td><td></td><td></td><td class="r" id="tGb"></td><td class="r">100%</td><td></td></tr></tfoot>
+</table></div>
+<div class="ctrl"><button id="add">+ Add source</button><span class="lbl">custom rows can be renamed, regrouped and removed (×)</span></div>
+
+<div class="note">
+  Volume = devices × EPS × verbosity × avg event size × 86,400 s. Growth: one-off = base × (1 + g); compound = base × (1 + g)^years.
+  A source's own Growth % overrides the default; leave it empty to use the default. Peak EPS = planned avg EPS × peak EPS factor.<br>
+  Projections multiply the growth-adjusted daily volume (at the selected year in compound mode) by 1, 30 and 365 days; 1 TB = 1,000 GB.<br>
+  Free cap: GB/day per source (growth-adjusted) that is deducted from billable volume, e.g. sources your platform does not meter. Billable = planned volume − free volume.
+  Licence utilisation = billable ÷ licence. A warning appears when growth pushes billable volume over the licence, or when a peak day (billable × peak day factor) would.<br>
+  Save scenario stores all rows and settings in a JSON file that Load scenario reads back.<br>
+  1 GB = 10^9 bytes, raw uncompressed size before parsing or enrichment. Defaults are indicative starting points: replace them with values measured from a 24 h sample of your own logs.
+</div>
+
+<footer>Version 1.5 - 5 December 2026 - License: MIT</footer>
+
+<script>
+const GROUPS=["Servers","Network","Endpoints","Other"];
+const COL={Servers:"var(--red)",Network:"var(--blue)",Endpoints:"var(--amber)",Other:"var(--grey)"};
+// [name, group, EPS per device, avg event bytes]
+const DEF=[
+ ["Windows servers - high EPS","Servers",120,800],
+ ["Windows servers - medium EPS","Servers",25,700],
+ ["Windows servers - low EPS","Servers",5,600],
+ ["Linux servers","Servers",10,300],
+ ["Hypervisors","Servers",5,250],
+ ["Web servers","Servers",50,400],
+ ["Email servers","Servers",30,450],
+ ["Database servers","Servers",15,600],
+ ["Web application servers","Servers",40,500],
+ ["DNS / DHCP servers","Servers",50,200],
+ ["Firewalls - internal","Network",100,450],
+ ["Firewalls - external / perimeter","Network",300,450],
+ ["Network IPS / IDS","Network",40,900],
+ ["Proxies / web gateways","Network",150,500],
+ ["VPN gateways","Network",10,300],
+ ["Load balancers","Network",80,400],
+ ["Routers","Network",2,200],
+ ["Switches","Network",0.5,180],
+ ["Enterprise laptops (Windows 11)","Endpoints",1,650],
+ ["EDR (forwarded telemetry)","Endpoints",0.3,1000],
+ ["Cloud / SaaS audit logs (per tenant)","Other",5,700],
+ ["Other (free EPS)","Other",0,500]
+];
+const PJ=[["Daily",1],["Monthly (30 d)",30],["Annual (365 d)",365]];
+const VERB=[["Low",0.5],["Medium",1],["High",2]];
+const mk=(n,g,eps,size)=>({n,g,dev:0,eps,size,cap:0,gr:null});
+let rows=DEF.map(d=>mk(...d)),V=1;
+const $=id=>document.getElementById(id);
+const f=(n,d=0)=>n.toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d});
+const gbf=n=>f(n,n<10?2:n<100?1:0);
+const num=id=>+$(id).value||0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clamp=(v,lo,hi,d)=>{v=+v;return isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+let mt;function msg(t){$("msg").textContent=t;clearTimeout(mt);mt=setTimeout(()=>{$("msg").textContent=""},4000)}
+
+function gOf(r){return (r.gr===null?num("grow"):r.gr)/100}
+function selF(r){const g=gOf(r);return $("mode").value==="c"?Math.pow(1+g,num("years")):1+g}
+
+function renderRows(){
+  const tb=$("rows");tb.innerHTML="";
+  $("bars").innerHTML=GROUPS.map(g=>`<div class="bar"><span>${g}</span><div class="track"><div class="fill" id="f${g}" style="background:${COL[g]}"></div></div><span class="v" id="v${g}">0</span></div>`).join("");
+  rows.forEach((r,i)=>{
+    const tr=document.createElement("tr");
+    const inp=(k,step,v,min)=>`<td class="r"><input type="number" min="${min}" step="${step}" data-i="${i}" data-k="${k}" value="${v}"></td>`;
+    tr.innerHTML=`<td>${i+1}</td><td><input type="text" class="nm" maxlength="80" data-i="${i}" data-k="n" value="${esc(r.n)}"></td>`
+      +`<td><select class="gsel ${r.g}" data-i="${i}" data-k="g">${GROUPS.map(g=>`<option${g===r.g?" selected":""}>${g}</option>`).join("")}</select></td>`
+      +inp("dev",1,r.dev,0)+inp("eps","any",r.eps,0)+inp("size",10,r.size,0)+inp("cap","any",r.cap,0)+inp("gr","any",r.gr===null?"":r.gr,-90)
+      +`<td class="r n"></td><td class="r"></td><td class="r"><button data-del="${i}" title="Remove source">×</button></td>`;
+    r.el=tr;tb.appendChild(tr);
+  });
+}
+
+function ev(fn){
+  let t=0,fr=0;
+  rows.forEach(r=>{const p=r.gb*fn(r);t+=p;fr+=Math.min(p,r.cap)});
+  return {tot:t,bill:t-fr};
+}
+
+function calc(){
+  const comp=$("mode").value==="c",peak=num("peak")||1,pd=num("peakday")||1,lic=num("lic"),gl=num("grow");
+  $("yrsL").style.display=comp?"":"none";
+  let gb=0,eps=0,dev=0,pg=0,pe=0;const grp={};GROUPS.forEach(k=>grp[k]=0);
+  rows.forEach(r=>{
+    const fc=selF(r);
+    r.e=r.dev*r.eps*V;r.gb=r.e*r.size*86400/1e9;r.pl=r.gb*fc;
+    gb+=r.gb;eps+=r.e;dev+=r.dev;pg+=r.pl;pe+=r.e*fc;grp[r.g]+=r.pl;
+    r.el.children[8].textContent=gbf(r.gb);
+    r.el.querySelector("[data-k=gr]").placeholder=gl;
+  });
+  rows.forEach(r=>{r.el.children[9].textContent=gb?f(r.gb/gb*100,1)+"%":"-"});
+  const e=ev(selF);
+  $("pj").innerHTML=PJ.map(([n,d])=>{const t=e.tot*d,b=e.bill*d;
+    return `<tr><td style="width:auto;color:var(--ink)">${n}</td><td class="r">${gbf(t)}</td><td class="r">${f(t/1000,2)}</td><td class="r n">${gbf(b)}</td><td class="r n">${f(b/1000,2)}</td></tr>`}).join("");
+  $("hero").textContent=gbf(pg);
+  $("sBill").textContent=gbf(e.bill);
+  $("sAvg").textContent=f(pe,pe<100?1:0);
+  $("sPeak").textContent=f(pe*peak,pe*peak<100?1:0);
+  $("tDev").textContent=f(dev);$("tEps").textContent=f(eps,1);$("tGb").textContent=gbf(gb);
+  $("band").textContent="Sources — "+rows.length+" total";
+  GROUPS.forEach(k=>{
+    $("f"+k).style.width=(pg?grp[k]/pg*100:0)+"%";
+    $("v"+k).textContent=gbf(grp[k])+" GB";
+  });
+  const u=$("sUtil"),st=$("sSt");u.className="";st.className="st";
+  if(lic>0){
+    const pct=e.bill/lic*100;u.textContent=f(pct,0)+"%";
+    if(pct>100){u.className="bad";st.className="st bad";st.textContent=ev(()=>1).bill<=lic?"growth exceeds licence":"over licence"}
+    else if(e.bill*pd>lic){u.className="warn";st.className="st warn";st.textContent="peak days may exceed"}
+    else st.textContent="within licence ("+gbf(lic)+" GB/day)";
+  }else{u.textContent="-";st.textContent="set a licence to check"}
+  const P=$("proj");P.style.display=comp?"":"none";
+  if(comp){
+    let h="<span>Billable GB/day by year</span>";
+    for(let y=0;y<=5;y++){
+      const b=ev(r=>Math.pow(1+gOf(r),y)).bill,bad=lic>0&&b>lic;
+      h+=`<span>Y${y}<b style="color:${bad?"var(--red)":"var(--ink)"}">${gbf(b)}</b></span>`;
+    }
+    P.innerHTML=h;
+  }
+}
+
+function buildVerb(){
+  $("verb").innerHTML=VERB.map(([l,v])=>`<button data-v="${v}" class="${v===V?"on":""}">${l} ${v}x</button> `).join("");
+  $("chipV").textContent="verbosity "+V+"x";
+}
+
+function resetAll(){
+  V=1;$("peak").value=2;$("peakday").value=1.3;$("grow").value=20;$("mode").value="o";$("years").value=3;$("lic").value="";
+  rows=DEF.map(d=>mk(...d));buildVerb();renderRows();calc();
+}
+
+function dl(text,name,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();
+  setTimeout(()=>{try{URL.revokeObjectURL(a.href)}catch(x){}},1000);
+}
+const q=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+
+function applyScenario(o){
+  if(!o||!Array.isArray(o.rows)||o.rows.length>200)throw new Error("bad file");
+  const s=o.settings||{};
+  rows=o.rows.map(x=>({n:String(x.name==null?"Source":x.name).slice(0,80),g:GROUPS.includes(x.group)?x.group:"Other",
+    dev:clamp(x.devices,0,1e7,0),eps:clamp(x.epsPerDevice,0,1e7,0),size:clamp(x.avgEventBytes,0,1e7,0),cap:clamp(x.freeCapGBday,0,1e9,0),
+    gr:(x.growthPct==null||x.growthPct==="")?null:clamp(x.growthPct,-90,1000,0)}));
+  V=VERB.some(v=>v[1]===+s.verbosity)?+s.verbosity:1;
+  $("peak").value=clamp(s.peakEps,1,1000,2);$("peakday").value=clamp(s.peakDay,1,1000,1.3);
+  $("grow").value=clamp(s.growthPct,-90,1000,20);$("mode").value=s.growthMode==="compound"?"c":"o";
+  $("years").value=clamp(s.years,0,50,3);$("lic").value=(s.licenceGBday==null||s.licenceGBday==="")?"":clamp(s.licenceGBday,0,1e9,0);
+  buildVerb();renderRows();calc();
+}
+
+const onIn=e=>{
+  const t=e.target,i=t.dataset.i;
+  if(i!==undefined){
+    const k=t.dataset.k,r=rows[i];if(!r)return;
+    if(k==="n")r.n=t.value;
+    else if(k==="g"){r.g=t.value;t.className="gsel "+t.value}
+    else if(k==="gr")r.gr=t.value===""?null:Math.max(-90,+t.value||0);
+    else r[k]=Math.max(0,+t.value||0);
+    calc();
+  }else if(["peak","peakday","grow","years","lic","mode"].includes(t.id))calc();
+};
+["input","change"].forEach(n=>document.addEventListener(n,onIn));
+$("rows").addEventListener("click",e=>{
+  const b=e.target.closest("[data-del]");if(!b)return;
+  rows.splice(+b.dataset.del,1);renderRows();calc();
+});
+$("add").onclick=()=>{
+  if(rows.length>=200)return;
+  rows.push(mk("Custom source","Other",1,500));renderRows();calc();
+  const n=rows[rows.length-1].el.querySelector(".nm");n.focus();n.select();
+};
+$("verb").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  V=+b.dataset.v;buildVerb();calc();
+});
+$("reset").onclick=resetAll;
+$("save").onclick=()=>{
+  const o={app:"siem-log-calculator",version:1,
+    settings:{verbosity:V,peakEps:num("peak"),peakDay:num("peakday"),growthPct:num("grow"),growthMode:$("mode").value==="c"?"compound":"one-off",years:num("years"),licenceGBday:$("lic").value===""?null:num("lic")},
+    rows:rows.map(r=>({name:r.n,group:r.g,devices:r.dev,epsPerDevice:r.eps,avgEventBytes:r.size,freeCapGBday:r.cap,growthPct:r.gr}))};
+  dl(JSON.stringify(o,null,2),"siem-scenario.json","application/json");msg("Scenario saved");
+};
+$("load").onclick=()=>$("file").click();
+$("file").onchange=()=>{
+  const file=$("file").files[0];if(!file)return;
+  if(file.size>1e6){msg("File too large");$("file").value="";return}
+  const rd=new FileReader();
+  rd.onload=()=>{try{applyScenario(JSON.parse(rd.result));msg("Loaded "+file.name)}catch(x){msg("Invalid scenario file")}$("file").value=""};
+  rd.readAsText(file);
+};
+$("csv").onclick=()=>{
+  const comp=$("mode").value==="c",yrs=num("years"),e=ev(selF);
+  const l=[["Source","Group","Devices","EPS per device","Avg event bytes","Free cap GB/day","Growth % (blank = default)","Verbosity","GB per day (base)","GB per day (planned)"]];
+  rows.forEach(r=>l.push([q(r.n),r.g,r.dev,r.eps,r.size,r.cap,r.gr===null?"":r.gr,V,r.gb.toFixed(4),r.pl.toFixed(4)]));
+  l.push(["Total","","","","","","","",rows.reduce((a,r)=>a+r.gb,0).toFixed(4),rows.reduce((a,r)=>a+r.pl,0).toFixed(4)]);
+  l.push([]);
+  l.push(["Default growth",q(num("grow")+"% "+(comp?"compound over "+yrs+" years":"one-off"))]);
+  l.push(["Planned GB/day incl. growth",e.tot.toFixed(4)]);
+  l.push(["Billable GB/day",e.bill.toFixed(4)]);
+  l.push([]);l.push(["Projection (at selected growth)","Total GB","Total TB","Billable GB","Billable TB"]);
+  PJ.forEach(([n,d])=>l.push([q(n),(e.tot*d).toFixed(2),(e.tot*d/1000).toFixed(3),(e.bill*d).toFixed(2),(e.bill*d/1000).toFixed(3)]));
+  l.push([]);
+  l.push(["Licence GB/day",num("lic").toFixed(2)]);
+  l.push(["Licence utilisation",$("sUtil").textContent]);
+  dl(l.map(r=>r.join(",")).join("\n"),"siem-ingestion-estimate.csv","text/csv");
+};
+buildVerb();renderRows();calc();
+</script>
+</body>
+</html>
